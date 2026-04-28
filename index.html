@@ -1,0 +1,2918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>理财说人话 · AI理财产品翻译器</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- html2canvas 用于生成图片 -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <style>
+        /* ==================== 全局样式 ==================== */
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --card-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --accent-color: #667eea;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #e9edf2 100%);
+            --chat-user-bg: #667eea;
+            --chat-ai-bg: #f1f5f9;
+            --chat-panel-bg: #f8fafc;
+        }
+
+        /* 暗黑模式 */
+        [data-theme="dark"] {
+            --glass-bg: rgba(30, 41, 59, 0.95);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --card-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --chat-user-bg: #764ba2;
+            --chat-ai-bg: #374151;
+            --chat-panel-bg: #1e293b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        /* 渐变背景装饰 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--primary-gradient);
+            opacity: 0.05;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ==================== 顶部导航栏 ==================== */
+        .navbar {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 0.8rem 1.5rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent !important;
+        }
+
+        /* ==================== 主容器 ==================== */
+        .main-container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+            height: calc(100vh - 70px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ==================== 左右分栏布局 ==================== */
+        .content-wrapper {
+            display: flex;
+            gap: 1.5rem;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* 左侧主内容区 */
+        .main-content {
+            flex: 0 0 65%;
+            min-width: 0;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        /* 右侧对话面板 */
+        .chat-panel {
+            flex: 0 0 35%;
+            min-width: 350px;
+            background: var(--chat-panel-bg);
+            border-radius: 1.5rem;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+        }
+
+        /* ==================== 毛玻璃卡片 ==================== */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            box-shadow: var(--card-shadow);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        }
+
+        /* ==================== 标题区 ==================== */
+        .hero-section h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .hero-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            border-left: 4px solid var(--accent-color);
+            padding-left: 1rem;
+        }
+
+        /* ==================== 按钮样式 ==================== */
+        .btn-custom {
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+            color: white;
+        }
+
+        .btn-custom:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .product-btn {
+            background: var(--bg-gradient);
+            border: 2px solid var(--glass-border);
+            border-radius: 50px;
+            padding: 0.6rem 1.2rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .product-btn:hover {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .product-btn.active {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        /* ==================== 输入框样式 ==================== */
+        .form-control-custom {
+            border-radius: 1rem;
+            border: 2px solid var(--glass-border);
+            padding: 0.9rem 1.2rem;
+            background: rgba(255, 255, 255, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] .form-control-custom {
+            background: rgba(30, 41, 59, 0.5);
+        }
+
+        .form-control-custom:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        /* ==================== 结果卡片 ==================== */
+        .result-section {
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 1rem;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--accent-color);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        [data-theme="dark"] .result-section {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .result-section:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: translateX(5px);
+        }
+
+        .result-section h5 {
+            color: var(--text-primary);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 0.3rem;
+        }
+
+        .copy-btn:hover {
+            color: var(--accent-color);
+            transform: scale(1.1);
+        }
+
+        /* ==================== 匹配度 ==================== */
+        .match-score {
+            background: var(--primary-gradient);
+            color: white;
+            border-radius: 50px;
+            padding: 0.8rem 1.5rem;
+            text-align: center;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        /* ==================== 对话面板样式 ==================== */
+        .chat-panel-header {
+            background: var(--accent-color);
+            color: white;
+            padding: 1rem 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .chat-panel-header h6 {
+            margin: 0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .switch-product-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .switch-product-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background: var(--chat-panel-bg);
+            position: relative;
+        }
+
+        .chat-message {
+            margin-bottom: 1rem;
+            display: flex;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-message.user {
+            flex-direction: row-reverse;
+        }
+
+        .chat-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.85rem;
+        }
+
+        .chat-message.user .chat-avatar {
+            background: var(--chat-user-bg);
+            color: white;
+            margin-left: 0.5rem;
+        }
+
+        .chat-message.assistant .chat-avatar {
+            background: var(--accent-color);
+            color: white;
+            margin-right: 0.5rem;
+        }
+
+        .chat-bubble {
+            max-width: 75%;
+            padding: 0.8rem 1rem;
+            border-radius: 1rem;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        .chat-message.user .chat-bubble {
+            background: var(--chat-user-bg);
+            color: white;
+            border-bottom-right-radius: 0.3rem;
+        }
+
+        .chat-message.assistant .chat-bubble {
+            background: var(--chat-ai-bg);
+            color: var(--text-primary);
+            border-bottom-left-radius: 0.3rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .chat-time {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 0.3rem;
+        }
+
+        .chat-copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.2rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .chat-bubble:hover .chat-copy-btn {
+            opacity: 1;
+        }
+
+        .chat-copy-btn:hover {
+            color: var(--accent-color);
+        }
+
+        .system-message {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            padding: 0.5rem;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 1rem;
+            margin: 1rem 0;
+        }
+
+        /* 回到最新按钮 */
+        .back-to-bottom-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 10;
+        }
+
+        .back-to-bottom-btn:hover {
+            transform: translateX(-50%) scale(1.1);
+        }
+
+        .back-to-bottom-btn.show {
+            display: flex;
+        }
+
+        /* 快捷问题 */
+        .quick-questions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            padding: 0.5rem 1rem;
+            background: var(--chat-panel-bg);
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .quick-question-btn {
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid var(--accent-color);
+            border-radius: 20px;
+            padding: 0.3rem 0.7rem;
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .quick-question-btn:hover {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        /* 输入区域 */
+        .chat-input-area {
+            flex-shrink: 0;
+            padding: 1rem;
+            background: var(--chat-panel-bg);
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input-wrapper input {
+            flex: 1;
+        }
+
+        /* 空状态 */
+        .chat-empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 2rem;
+        }
+
+        .chat-empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* ==================== 骨架屏 ==================== */
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        [data-theme="dark"] .skeleton {
+            background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%);
+            background-size: 200% 100%;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .skeleton-text {
+            height: 16px;
+            margin: 8px 0;
+        }
+
+        .skeleton-title {
+            height: 24px;
+            width: 60%;
+            margin-bottom: 12px;
+        }
+
+        /* ==================== 历史记录 ==================== */
+        .history-item {
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 10px;
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        [data-theme="dark"] .history-item {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .history-item:hover {
+            background: rgba(102, 126, 234, 0.15);
+            border-color: var(--accent-color);
+            transform: translateX(5px);
+        }
+
+        .history-time {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        /* ==================== 图片上传区 ==================== */
+        .upload-area {
+            border: 2px dashed var(--glass-border);
+            border-radius: 1rem;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(102, 126, 234, 0.02);
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent-color);
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--accent-color);
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .image-preview {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .preview-item {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .preview-item .remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ==================== 推荐卡片 ==================== */
+        .recommend-card {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+            border: 1px solid var(--success-color);
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .recommend-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .recommend-badge {
+            background: var(--success-color);
+            color: white;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* ==================== 投资建议书 ==================== */
+        .report-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        [data-theme="dark"] .report-card {
+            background: #1e293b;
+        }
+
+        .report-header {
+            text-align: center;
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .report-logo {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .report-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .report-section h6 {
+            color: var(--accent-color);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .report-footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            border-top: 1px solid #e5e7eb;
+            padding-top: 1rem;
+        }
+
+        /* ==================== 侧边栏抽屉 ==================== */
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            box-shadow: -5px 0 30px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s ease;
+            z-index: 1050;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1040;
+            display: none;
+        }
+
+        .drawer-overlay.show {
+            display: block;
+        }
+
+        /* ==================== 语音输入按钮 ==================== */
+        .voice-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+            padding: 5px;
+        }
+
+        .voice-btn:hover {
+            color: var(--accent-color);
+        }
+
+        .voice-btn.recording {
+            color: var(--danger-color);
+            animation: recording-pulse 1s infinite;
+        }
+
+        @keyframes recording-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        /* ==================== 淡入动画 ==================== */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==================== 错误提示 ==================== */
+        .error-card {
+            background: rgba(239, 68, 68, 0.1);
+            border: 2px solid var(--danger-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        /* ==================== 成功提示 ==================== */
+        .success-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success-color);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            z-index: 9999;
+            animation: toastSlide 0.3s ease;
+        }
+
+        @keyframes toastSlide {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ==================== 隐私提示 ==================== */
+        .privacy-note {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 1rem;
+            padding: 0.5rem;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 8px;
+        }
+
+        /* ==================== 响应式设计 ==================== */
+        @media (max-width: 1200px) {
+            .main-content {
+                flex: 0 0 60%;
+            }
+
+            .chat-panel {
+                flex: 0 0 40%;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .content-wrapper {
+                flex-direction: column;
+            }
+
+            .main-content,
+            .chat-panel {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .chat-panel {
+                min-height: 500px;
+            }
+
+            .hero-section h1 {
+                font-size: 1.8rem;
+            }
+
+            .drawer {
+                width: 100%;
+                right: -100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 1rem;
+            }
+
+            .glass-card {
+                padding: 1rem;
+            }
+
+            .chat-bubble {
+                max-width: 85%;
+            }
+        }
+
+        /* ==================== 页脚 ==================== */
+        footer {
+            text-align: center;
+            padding: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        /* ==================== 滚动条美化 ==================== */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-color);
+            opacity: 0.8;
+        }
+
+        /* ==================== 工具类 ==================== */
+        .d-none {
+            display: none !important;
+        }
+
+        /* ==================== 可点击卡片 ==================== */
+        .clickable-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid var(--glass-border);
+        }
+
+        .clickable-card:hover {
+            border-color: var(--accent-color);
+            background: rgba(102, 126, 234, 0.05);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+
+        .clickable-card:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- ==================== 顶部导航栏 ==================== -->
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#"><i class="fas fa-chart-line me-2"></i>理财说人话</a>
+
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <!-- 暗黑模式切换 -->
+                <button class="btn btn-sm btn-outline-secondary" onclick="toggleTheme()">
+                    <i class="fas fa-moon" id="themeIcon"></i>
+                </button>
+
+                <!-- 知识卡片按钮 -->
+                <button class="btn btn-sm btn-outline-info" onclick="toggleKnowledgeDrawer()">
+                    <i class="fas fa-book me-1"></i>知识卡片
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ==================== 主体内容区 ==================== -->
+    <div class="main-container">
+        <!-- 英雄区 -->
+        <div class="hero-section text-center mb-3">
+            <h1><i class="fas fa-robot me-2"></i>AI 理财产品翻译器</h1>
+            <p class="hero-subtitle">支持文字/图片输入 · 连续对话 · 智能推荐 · 一键生成建议书</p>
+        </div>
+
+        <!-- 左右分栏内容 -->
+        <div class="content-wrapper">
+            <!-- ==================== 左侧：主内容区 ==================== -->
+            <div class="main-content">
+                <!-- 输入卡片 -->
+                <div class="glass-card">
+                    <!-- 多模态输入切换 -->
+                    <ul class="nav nav-pills mb-3" id="inputModeTabs">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#textMode">
+                                <i class="fas fa-keyboard me-1"></i>文字输入
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#imageMode">
+                                <i class="fas fa-camera me-1"></i>图片识别
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <!-- 文字输入模式 -->
+                        <div class="tab-pane fade show active" id="textMode">
+                            <!-- 预设产品按钮 -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-star text-warning me-1"></i>热门产品（一键翻译）
+                                </label>
+                                <div class="d-flex flex-wrap gap-2" id="productButtons">
+                                    <button class="product-btn" data-name="招商银行·朝朝宝">
+                                        <i class="fas fa-university me-1"></i>招商朝朝宝
+                                    </button>
+                                    <button class="product-btn" data-name="余额宝">
+                                        <i class="fas fa-wallet me-1"></i>余额宝
+                                    </button>
+                                    <button class="product-btn" data-name="某封闭式理财·180天持有">
+                                        <i class="fas fa-lock me-1"></i>180天封闭
+                                    </button>
+                                    <button class="product-btn" data-name="招行月月宝">
+                                        <i class="fas fa-calendar-alt me-1"></i>月月宝
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 自定义产品描述 -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-edit me-1"></i>或粘贴产品描述
+                                    <i class="fas fa-microphone voice-btn" id="voiceInputBtn" title="语音输入"></i>
+                                </label>
+                                <div class="input-wrapper">
+                                    <textarea class="form-control form-control-custom" id="customProductInput"
+                                        rows="3" placeholder="例如：XX银行一年定开理财，业绩比较基准3.2%-3.8%，R2中低风险..."></textarea>
+                                </div>
+                                <small class="text-muted">
+                                    <i class="fas fa-microphone me-1"></i>支持语音输入 |
+                                    <i class="fas fa-keyboard me-1"></i>快捷键: Ctrl + Enter
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- 图片输入模式 -->
+                        <div class="tab-pane fade" id="imageMode">
+                            <div class="upload-area" id="uploadArea" onclick="document.getElementById('imageInput').click()">
+                                <i class="fas fa-cloud-upload-alt fa-3x mb-3" style="color: var(--accent-color);"></i>
+                                <p class="mb-2"><strong>点击上传或拖拽图片到这里</strong></p>
+                                <p class="small text-muted mb-0">支持 JPG、PNG 格式，最多5张</p>
+                                <p class="small text-muted">可上传产品宣传单、说明书截图等</p>
+                                <input type="file" id="imageInput" accept="image/*" multiple style="display: none;" onchange="handleImageUpload(event)">
+                            </div>
+                            <div class="image-preview" id="imagePreview"></div>
+                            <button class="btn btn-custom w-100 mt-3" id="ocrBtn" onclick="processImages()" disabled>
+                                <i class="fas fa-eye me-2"></i>识别图片内容
+                            </button>
+                            <div class="small text-muted mt-2 text-center">
+                                <i class="fas fa-info-circle me-1"></i>使用AI视觉能力，准确识别理财产品信息
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 风险偏好测评 -->
+                    <div class="mb-3 mt-4">
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-clipboard-check text-success me-1"></i>风险偏好测评
+                            <span class="badge bg-primary" id="quizStatus">未完成</span>
+                        </label>
+                        <div id="quizContainer">
+                            <button class="btn btn-outline-primary btn-sm" onclick="startQuiz()">
+                                <i class="fas fa-play me-1"></i>开始测评（30秒）
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-custom btn-lg" id="translateBtn">
+                            <i class="fas fa-magic me-2"></i>AI 翻译成人话
+                        </button>
+                    </div>
+
+                    <!-- 隐私提示 -->
+                    <div class="privacy-note">
+                        <i class="fas fa-shield-alt me-1"></i>所有对话仅用于本次查询，不存储个人信息
+                    </div>
+                </div>
+
+                <!-- 翻译结果卡片 -->
+                <div class="glass-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>翻译结果</h5>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-success" onclick="generateReport()">
+                                <i class="fas fa-file-pdf me-1"></i>生成建议书
+                            </button>
+                            <button class="btn btn-outline-primary" onclick="shareResult()">
+                                <i class="fas fa-share-alt me-1"></i>分享
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="clearResult()">
+                                <i class="fas fa-trash me-1"></i>清空
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="resultArea">
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-lightbulb fa-3x mb-3"></i>
+                            <p>选择产品或输入描述，AI帮你秒懂理财</p>
+                        </div>
+                    </div>
+
+                    <!-- 智能推荐（翻译后显示） -->
+                    <div id="recommendCard" class="d-none mt-4">
+                        <h6 class="mb-3">
+                            <i class="fas fa-magic text-success me-2"></i>你可能还想看
+                            <span class="badge bg-success ms-2">AI 推荐</span>
+                        </h6>
+                        <div id="recommendList"></div>
+                    </div>
+                </div>
+
+                <!-- 历史记录（底部折叠） -->
+                <div class="glass-card">
+                    <h6 class="mb-3">
+                        <i class="fas fa-history me-2"></i>历史记录
+                        <button class="btn btn-sm btn-outline-danger float-end" onclick="clearHistory()">
+                            <i class="fas fa-trash-alt"></i>清空
+                        </button>
+                    </h6>
+                    <div id="historyList" style="max-height: 200px; overflow-y: auto;">
+                        <div class="text-muted text-center py-3">
+                            <i class="fas fa-inbox me-2"></i>暂无历史记录
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 右侧：固定对话面板 ==================== -->
+            <div class="chat-panel" id="chatPanel">
+                <!-- 对话面板头部 -->
+                <div class="chat-panel-header">
+                    <h6>
+                        <span id="chatProductLabel">
+                            <i class="fas fa-comments me-2"></i>选择产品开始对话
+                        </span>
+                        <button class="switch-product-btn" id="switchProductBtn" onclick="confirmSwitchProduct()" style="display: none;">
+                            <i class="fas fa-sync-alt me-1"></i>切换
+                        </button>
+                    </h6>
+                </div>
+
+                <!-- 对话消息区域 -->
+                <div class="chat-messages-container" id="chatMessagesContainer">
+                    <!-- 空状态 -->
+                    <div class="chat-empty-state" id="chatEmptyState">
+                        <i class="fas fa-comments"></i>
+                        <p class="mt-3">选择一个产品并翻译后<br>就可以开始对话了</p>
+                        <small class="text-muted">AI会记住当前产品，随时回答你的问题</small>
+                    </div>
+                </div>
+
+                <!-- 回到最新按钮 -->
+                <button class="back-to-bottom-btn" id="backToBottomBtn" onclick="scrollToBottom()">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+
+                <!-- 快捷问题 -->
+                <div class="quick-questions" id="quickQuestions" style="display: none;">
+                    <!-- 动态生成快捷问题按钮 -->
+                </div>
+
+                <!-- 输入区域 -->
+                <div class="chat-input-area">
+                    <div class="chat-input-wrapper">
+                        <input type="text" class="form-control form-control-custom" id="chatInput"
+                            placeholder="继续提问..." onkeypress="handleChatKeypress(event)" disabled>
+                        <button class="btn btn-custom" id="chatSendBtn" onclick="sendChatMessage()" disabled>
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 知识卡片侧边栏 ==================== -->
+    <div class="drawer-overlay" id="drawerOverlay" onclick="toggleKnowledgeDrawer()"></div>
+    <div class="drawer" id="knowledgeDrawer">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5><i class="fas fa-book-open me-2"></i>理财知识卡片</h5>
+            <button class="btn btn-sm btn-outline-secondary" onclick="toggleKnowledgeDrawer()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="knowledge-content">
+            <div class="mb-4">
+                <h6 class="text-primary">
+                    <i class="fas fa-percentage me-2"></i>业绩比较基准
+                </h6>
+                <p class="small text-muted">≠ 实际收益！这是一个参考目标，不代表承诺收益。</p>
+                <div class="alert alert-info small">
+                    <strong>举个例子：</strong><br>
+                    基准3.5% ≠ 你一定拿到3.5%<br>
+                    可能拿到4%，也可能只有2%
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="mb-4">
+                <h6 class="text-primary">
+                    <i class="fas fa-shield-alt me-2"></i>R1-R5 风险等级
+                </h6>
+                <div class="small">
+                    <div class="mb-2"><span class="badge bg-success">R1</span> 谨慎型 - 几乎不亏钱</div>
+                    <div class="mb-2"><span class="badge bg-primary">R2</span> 稳健型 - 可能小亏</div>
+                    <div class="mb-2"><span class="badge bg-warning">R3</span> 平衡型 - 波动明显</div>
+                    <div class="mb-2"><span class="badge bg-orange">R4</span> 进取型 - 可能大亏</div>
+                    <div class="mb-2"><span class="badge bg-danger">R5</span> 激进型 - 可能大亏</div>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="mb-4">
+                <h6 class="text-primary">
+                    <i class="fas fa-clock me-2"></i>赎回规则
+                </h6>
+                <div class="small">
+                    <div class="mb-2"><strong>T+0</strong> - 当天赎回，即时到账</div>
+                    <div class="mb-2"><strong>T+1</strong> - 次日到账</div>
+                    <div class="mb-2"><strong>T+3</strong> - 3个工作日到账</div>
+                </div>
+                <div class="alert alert-warning small">
+                    <i class="fas fa-exclamation-triangle me-1"></i>注意：节假日顺延！
+                </div>
+            </div>
+
+            <hr>
+
+            <div>
+                <h6 class="text-primary">
+                    <i class="fas fa-question-circle me-2"></i>常见问题
+                </h6>
+                <div class="accordion" id="faqAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                银行理财保本吗？
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body small">
+                                自2022年资管新规后，银行理财已打破刚兑，不再承诺保本。R1-R2级别亏损概率低，但理论上都可能亏本。
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                业绩基准越高越好吗？
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body small">
+                                不是！高收益伴随高风险。4%基准通常比2%风险更高，可能面临更大波动甚至亏损。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 风险测评模态框 ==================== -->
+    <div class="modal fade" id="quizModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-clipboard-check me-2"></i>风险偏好测评
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="quizModalBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="nextQuizBtn" onclick="nextQuizQuestion()">下一题</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 投资建议书模态框 ==================== -->
+    <div class="modal fade" id="reportModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-file-pdf me-2"></i>投资建议书
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="reportContent" class="report-card">
+                        <!-- 动态生成建议书内容 -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                    <button type="button" class="btn btn-success" onclick="downloadReport()">
+                        <i class="fas fa-download me-1"></i>下载图片
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 对话模式选择模态框 ==================== -->
+    <div class="modal fade" id="chatModeModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-comments me-2"></i>选择对话模式
+                    </h5>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-4">请选择你想进行的对话类型：</p>
+
+                    <!-- 有产品时的选项 -->
+                    <div id="chatModeWithProduct">
+                        <div class="card mb-3 clickable-card" onclick="selectChatMode('current')">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-tag fa-2x text-primary"></i>
+                                    </div>
+                                    <div class="ms-3">
+                                        <h6 class="mb-1">针对该产品</h6>
+                                        <p class="small text-muted mb-0">
+                                            继续询问关于"<span id="currentProductName" class="fw-bold">---</span>"的问题
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card clickable-card" onclick="selectChatMode('new')">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-plus-circle fa-2x text-success"></i>
+                                    </div>
+                                    <div class="ms-3">
+                                        <h6 class="mb-1">新产品输入</h6>
+                                        <p class="small text-muted mb-0">
+                                            输入新的理财产品描述，AI会为你翻译并解答
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 无产品时的选项 -->
+                    <div id="chatModeWithoutProduct" style="display: none;">
+                        <div class="card clickable-card" onclick="selectChatMode('new')">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-plus-circle fa-2x text-success"></i>
+                                    </div>
+                                    <div class="ms-3">
+                                        <h6 class="mb-1">新产品输入</h6>
+                                        <p class="small text-muted mb-0">
+                                            输入你想了解的理财产品，AI会帮你翻译并解答相关问题
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer>
+        <p><i class="fas fa-robot me-2"></i>基于大模型生成，仅供参考，不构成投资建议</p>
+        <p class="small">决策前请阅读正式产品说明书 | 由 <a href="https://open.bigmodel.cn/" target="_blank">智谱AI</a> 提供动力</p>
+    </footer>
+
+    <!-- ==================== JavaScript ==================== -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ==================== 配置 ====================
+        const CONFIG = {
+            // 智谱AI配置（内置API Key）
+            apiUrl: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+            apiKey: "481b0375a9a145c4a56cae1f29fd696d.P3mQVXgQgfFGzQYi",
+            model: "glm-4",
+            visionModel: "glm-4v", // 使用视觉模型
+
+            // 本地存储键
+            historyKey: "finance_translator_history",
+            themeKey: "finance_translator_theme",
+            quizResultsKey: "finance_translator_quiz"
+        };
+
+        // ==================== 全局状态 ====================
+        let state = {
+            selectedProduct: null,
+            isLoading: false,
+            theme: localStorage.getItem(CONFIG.themeKey) || "light",
+            quizResults: JSON.parse(localStorage.getItem(CONFIG.quizResultsKey)) || null,
+            currentQuizIndex: 0,
+            quizAnswers: [],
+
+            // 当前产品上下文
+            currentProduct: {
+                name: null,
+                description: null,
+                translation: null,
+                messages: [], // 对话历史
+                previousProduct: null // 用于产品对比
+            },
+
+            // 图片上传
+            uploadedImages: [],
+
+            // 对话面板状态
+            chatActive: false,
+            autoScrollEnabled: true,
+            isUserScrolling: false
+        };
+
+        // ==================== 固定数据 ====================
+        const productDetails = {
+            "招商银行·朝朝宝": {
+                description: "招商银行朝朝宝，类似活期理财，七日年化约2.3%，随时可取，1分起购，主要投资于存款、债券等低风险资产，风险等级R2。",
+                category: "货币类",
+                risk: "R2",
+                liquidity: "T+0",
+                minAmount: "0.01元",
+                yield: "2.3%"
+            },
+            "余额宝": {
+                description: "天弘余额宝货币基金，随存随取，七日年化约1.9%，零钱理财，几乎无风险，每日快速赎回限额1万元，风险等级R1。",
+                category: "货币基金",
+                risk: "R1",
+                liquidity: "T+0(限额1万)",
+                minAmount: "1元",
+                yield: "1.9%"
+            },
+            "某封闭式理财·180天持有": {
+                description: "某股份制银行180天封闭式固收理财，业绩比较基准3.0%-3.5%，R2中低风险，到期自动赎回，中途不可赎回，1万元起购。",
+                category: "固定收益类",
+                risk: "R2",
+                liquidity: "封闭180天",
+                minAmount: "10000元",
+                yield: "3.0%-3.5%"
+            },
+            "招行月月宝": {
+                description: "招商银行月月宝，每月开放赎回，主投高等级债券，成立以来年化3.2%-3.6%，1元起购，每30天可赎回，不承诺保本，风险等级R2。",
+                category: "固定收益类",
+                risk: "R2",
+                liquidity: "每月开放",
+                minAmount: "1元",
+                yield: "3.2%-3.6%"
+            }
+        };
+
+        const availableProducts = [
+            {
+                name: "招商银行·朝朝宝",
+                ...productDetails["招商银行·朝朝宝"],
+                tags: ["高流动性", "低风险", "零钱理财"]
+            },
+            {
+                name: "余额宝",
+                ...productDetails["余额宝"],
+                tags: ["随存随取", "几乎无风险", "日常消费"]
+            },
+            {
+                name: "招行日日宝",
+                description: "招商银行日日宝，每日计息，随时可取，七日年化约2.1%，主投银行存款，风险等级R1，1元起购。",
+                category: "货币类",
+                risk: "R1",
+                liquidity: "T+0",
+                minAmount: "1元",
+                yield: "2.1%",
+                tags: ["每日计息", "低风险", "稳健收益"]
+            },
+            {
+                name: "招行月月宝",
+                ...productDetails["招行月月宝"],
+                tags: ["每月开放", "稳健收益", "中等期限"]
+            },
+            {
+                name: "90天定开理财",
+                description: "某股份制银行90天定开理财，业绩比较基准2.8%-3.2%，R2中低风险，每90天开放申赎，1元起购。",
+                category: "固定收益类",
+                risk: "R2",
+                liquidity: "90天定开",
+                minAmount: "1元",
+                yield: "2.8%-3.2%",
+                tags: ["短期理财", "稳健", "中等流动性"]
+            },
+            {
+                name: "180天封闭理财",
+                ...productDetails["某封闭式理财·180天持有"],
+                tags: ["封闭运作", "收益较高", "长期持有"]
+            },
+            {
+                name: "一年定开理财",
+                description: "某国有银行一年定开理财，业绩比较基准3.2%-3.8%，R2中低风险，每年开放一次申赎，1万元起购。",
+                category: "固定收益类",
+                risk: "R2",
+                liquidity: "每年开放",
+                minAmount: "10000元",
+                yield: "3.2%-3.8%",
+                tags: ["长期理财", "收益稳定", "低风险"]
+            }
+        ];
+
+        const quizQuestions = [
+            {
+                question: "你能接受本金亏损吗？",
+                options: [
+                    { text: "完全不能接受，一分钱都不能亏", score: 1 },
+                    { text: "可以接受最多5%的亏损", score: 2 },
+                    { text: "可以接受10%以上的亏损", score: 3 }
+                ]
+            },
+            {
+                question: "你计划投资这笔钱多久？",
+                options: [
+                    { text: "3个月内可能要用", score: 1 },
+                    { text: "半年到1年", score: 2 },
+                    { text: "1年以上，甚至3-5年", score: 3 }
+                ]
+            },
+            {
+                question: "如果投资一周后亏损了10%，你会？",
+                options: [
+                    { text: "立刻赎回，不能再亏了", score: 1 },
+                    { text: "观望一下，如果继续跌就赎回", score: 2 },
+                    { text: "甚至加仓，相信会涨回来", score: 3 }
+                ]
+            },
+            {
+                question: "你的投资经验如何？",
+                options: [
+                    { text: "新手，只存过银行定期", score: 1 },
+                    { text: "有一定经验，买过基金/理财", score: 2 },
+                    { text: "经验丰富，了解股票/债券等", score: 3 }
+                ]
+            },
+            {
+                question: "你更看重什么？",
+                options: [
+                    { text: "本金安全，收益低点没关系", score: 1 },
+                    { text: "收益和风险都要考虑", score: 2 },
+                    { text: "追求高收益，愿意承担高风险", score: 3 }
+                ]
+            }
+        ];
+
+        const loadingMessages = [
+            "🧠 AI 正在吃透金融术语...",
+            "📊 正在分析产品风险...",
+            "💡 正在生成人话翻译...",
+            "🎯 正在计算你的匹配度...",
+            "⏳ 马上就好，金融术语有点绕...",
+            "🖼️ 正在解读图片中的小字...",
+            "💭 正在结合上下文思考..."
+        ];
+
+        // ==================== 初始化 ====================
+        document.addEventListener("DOMContentLoaded", () => {
+            initTheme();
+            initEventListeners();
+            loadHistory();
+            updateQuizStatus();
+            initImageUpload();
+            initChatScrollListener();
+        });
+
+        // ==================== 主题管理 ====================
+        function initTheme() {
+            document.documentElement.setAttribute("data-theme", state.theme);
+            updateThemeIcon();
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === "light" ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", state.theme);
+            localStorage.setItem(CONFIG.themeKey, state.theme);
+            updateThemeIcon();
+        }
+
+        function updateThemeIcon() {
+            const icon = document.getElementById("themeIcon");
+            icon.className = state.theme === "dark" ? "fas fa-sun" : "fas fa-moon";
+        }
+
+        // ==================== 知识卡片抽屉 ====================
+        function toggleKnowledgeDrawer() {
+            const drawer = document.getElementById("knowledgeDrawer");
+            const overlay = document.getElementById("drawerOverlay");
+            drawer.classList.toggle("open");
+            overlay.classList.toggle("show");
+        }
+
+        // ==================== 图片上传与OCR ====================
+        function initImageUpload() {
+            const uploadArea = document.getElementById('uploadArea');
+
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                handleFiles(files);
+            });
+        }
+
+        function handleImageUpload(event) {
+            const files = event.target.files;
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            if (files.length > 5) {
+                showToast("最多只能上传5张图片");
+                return;
+            }
+
+            state.uploadedImages = [];
+
+            Array.from(files).forEach(file => {
+                if (!file.type.startsWith('image/')) {
+                    showToast("请上传图片文件");
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    state.uploadedImages.push(e.target.result);
+                    renderImagePreviews();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderImagePreviews() {
+            const previewContainer = document.getElementById('imagePreview');
+            const ocrBtn = document.getElementById('ocrBtn');
+
+            previewContainer.innerHTML = state.uploadedImages.map((img, index) => `
+                <div class="preview-item">
+                    <img src="${img}" alt="预览图${index + 1}">
+                    <button class="remove-btn" onclick="removeImage(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            ocrBtn.disabled = state.uploadedImages.length === 0;
+        }
+
+        function removeImage(index) {
+            state.uploadedImages.splice(index, 1);
+            renderImagePreviews();
+        }
+
+        async function processImages() {
+            if (state.uploadedImages.length === 0) return;
+
+            state.isLoading = true;
+            document.getElementById('ocrBtn').disabled = true;
+            document.getElementById('ocrBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>正在识别...';
+
+            try {
+                // 使用智谱AI的GLM-4V模型
+                const prompt = `请仔细识别这些理财产品图片中的所有文字信息，包括但不限于：
+1. 产品名称
+2. 业绩比较基准或七日年化收益率
+3. 风险等级（R1-R5）
+4. 投资期限或产品类型
+5. 起购金额
+6. 赎回规则（T+0/T+1等）
+7. 费用说明
+8. 其他重要条款
+
+请以清晰、结构化的方式返回识别结果。如果某些信息在图片中没有，请标注"未提及"。`;
+
+                // 调用视觉API
+                const response = await callVisionAPI(prompt, state.uploadedImages);
+
+                document.getElementById('customProductInput').value = response;
+                showToast("图片识别成功！已自动填入产品描述");
+
+                const textTab = document.querySelector('[data-bs-target="#textMode"]');
+                textTab.click();
+
+                setTimeout(() => {
+                    handleTranslate();
+                }, 500);
+
+            } catch (error) {
+                console.error(error);
+                showToast("图片识别失败：" + error.message);
+            } finally {
+                state.isLoading = false;
+                document.getElementById('ocrBtn').disabled = false;
+                document.getElementById('ocrBtn').innerHTML = '<i class="fas fa-eye me-2"></i>识别图片内容';
+            }
+        }
+
+        // ==================== AI调用（修复图片识别） ====================
+        async function callVisionAPI(prompt, images) {
+            // 构建消息格式 - 智谱AI GLM-4V的正确格式
+            const content = [
+                {
+                    type: "text",
+                    text: prompt
+                },
+                ...images.map(img => ({
+                    type: "image_url",
+                    image_url: {
+                        url: img
+                    }
+                }))
+            ];
+
+            const response = await fetch(CONFIG.apiUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${CONFIG.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: CONFIG.visionModel,
+                    messages: [
+                        {
+                            role: "user",
+                            content: content
+                        }
+                    ],
+                    temperature: 0.7
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || `API请求失败 (${response.status})`);
+            }
+
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        async function callZhipuAI(prompt, images = null, customMessages = null) {
+            let messages;
+
+            // 如果是对话，使用优化的system prompt
+            if (customMessages && customMessages.length > 2) {
+                messages = [
+                    {
+                        role: "system",
+                        content: `你是一个直接、实用的理财助手。请遵循以下原则：
+
+1. **先答后问**：优先直接回答用户问题，基于已知信息给出合理估算和具体建议
+2. **信息不足时**：基于常识给出估算范围和计算方法，然后附上一句"更准确请提供XX信息"
+3. **禁止连续反问**：不要连续问多个问题，每次最多反问1个关键信息
+4. **自然对话**：避免使用"作为AI模型"等机械表述，要像真人理财顾问一样自然交流
+5. **计算收益时**：给出具体公式和计算过程，提示"此为估算，实际以产品说明书为准"
+6. **对比产品时**：从收益率、流动性、风险等级、起购金额等维度客观分析
+7. **不确定时**：说"我查不到这款产品的具体规则，建议查看产品说明书。不过根据常见情况，一般..."
+
+当前对话的产品信息：
+- 产品名称：${state.currentProduct.name || '未知'}
+- 产品描述：${state.currentProduct.description || '未知'}
+- 翻译结果：${JSON.stringify(state.currentProduct.translation || {})}
+
+请基于以上产品信息回答用户，不要重复询问产品信息。`
+                    },
+                    ...customMessages.slice(-6)
+                ];
+            } else {
+                messages = [
+                    {
+                        role: "system",
+                        content: "你是一个专业的金融产品翻译助手，擅长将复杂的理财产品说明书翻译成通俗易懂的语言。"
+                    },
+                    {
+                        role: "user",
+                        content: prompt
+                    }
+                ];
+            }
+
+            // 如果有图片且不是对话模式
+            if (images && images.length > 0 && !customMessages) {
+                const content = [
+                    { type: "text", text: prompt },
+                    ...images.map(img => ({
+                        type: "image_url",
+                        image_url: { url: img }
+                    }))
+                ];
+                messages[1].content = content;
+            }
+
+            const response = await fetch(CONFIG.apiUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${CONFIG.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: customMessages ? CONFIG.model : CONFIG.visionModel,
+                    messages: messages,
+                    temperature: 0.7
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || `API请求失败 (${response.status})`);
+            }
+
+            const data = await response.json();
+            return data.choices[0].message.content;
+        }
+
+        // ==================== 事件监听 ====================
+        function initEventListeners() {
+            document.querySelectorAll('.product-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const name = btn.getAttribute('data-name');
+                    selectProduct(name);
+                });
+            });
+
+            document.getElementById('translateBtn').addEventListener('click', handleTranslate);
+
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    handleTranslate();
+                }
+                if (e.key === 'Escape') {
+                    document.getElementById('customProductInput').value = '';
+                }
+            });
+
+            document.getElementById('customProductInput').addEventListener('input', (e) => {
+                const value = e.target.value.toLowerCase();
+                document.querySelectorAll('.product-btn').forEach(btn => {
+                    const name = btn.getAttribute('data-name').toLowerCase();
+                    btn.style.borderColor = value && name.includes(value) ? 'var(--accent-color)' : '';
+                });
+            });
+
+            initVoiceInput();
+        }
+
+        // ==================== 语音输入 ====================
+        function initVoiceInput() {
+            const voiceBtn = document.getElementById('voiceInputBtn');
+            let recognition = null;
+
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.lang = 'zh-CN';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+
+                recognition.onstart = () => {
+                    voiceBtn.classList.add('recording');
+                };
+
+                recognition.onend = () => {
+                    voiceBtn.classList.remove('recording');
+                };
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    const textarea = document.getElementById('customProductInput');
+                    textarea.value += transcript;
+                };
+
+                recognition.onerror = () => {
+                    voiceBtn.classList.remove('recording');
+                    showToast('语音识别失败，请重试');
+                };
+
+                voiceBtn.addEventListener('click', () => {
+                    if (voiceBtn.classList.contains('recording')) {
+                        recognition.stop();
+                    } else {
+                        recognition.start();
+                    }
+                });
+            } else {
+                voiceBtn.style.display = 'none';
+            }
+        }
+
+        // ==================== 产品选择 ====================
+        function selectProduct(name) {
+            if (state.currentProduct.name && state.currentProduct.name !== name) {
+                // 有产品切换，需要确认
+                const confirmed = confirm(`切换到"${name}"将清空右侧对话记录，是否继续？`);
+                if (!confirmed) return;
+            }
+
+            if (state.currentProduct.name) {
+                state.currentProduct.previousProduct = {
+                    name: state.currentProduct.name,
+                    description: state.currentProduct.description,
+                    translation: state.currentProduct.translation
+                };
+            }
+
+            state.selectedProduct = name;
+
+            document.querySelectorAll('.product-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-name') === name);
+            });
+
+            handleTranslate();
+        }
+
+        // ==================== 翻译处理 ====================
+        async function handleTranslate() {
+            if (state.isLoading) return;
+
+            const productText = getProductText();
+            if (!productText) {
+                showToast("请选择产品或输入描述");
+                return;
+            }
+
+            state.isLoading = true;
+            document.getElementById('translateBtn').disabled = true;
+            renderLoading();
+
+            try {
+                const prompt = buildTranslationPrompt(productText);
+                const result = await parseTranslationResult(await callZhipuAI(prompt));
+
+                state.currentProduct = {
+                    name: state.selectedProduct || "自定义产品",
+                    description: productText,
+                    translation: result,
+                    messages: [
+                        { role: 'user', content: productText },
+                        { role: 'assistant', content: JSON.stringify(result) }
+                    ],
+                    previousProduct: state.currentProduct.previousProduct || null
+                };
+
+                renderResult(result);
+                saveToHistory(productText, result);
+                showRecommendations(productText, result);
+                showChatModeSelection(); // 显示对话模式选择
+
+            } catch (error) {
+                console.error(error);
+                renderError(error.message);
+            } finally {
+                state.isLoading = false;
+                document.getElementById('translateBtn').disabled = false;
+            }
+        }
+
+        function buildTranslationPrompt(productText) {
+            let prompt = `请将以下理财产品说明书翻译成通俗易懂的语言，严格按照JSON格式输出：
+
+产品描述：${productText}
+
+输出格式（只输出JSON，不要其他内容）：
+{
+  "summary": "用1-2句话说清楚这个产品是做什么的、怎么赚钱",
+  "risks": "用1句话说清楚主要风险，比如会亏钱吗？流动性如何？",
+  "fit": "用1句话说明适合什么样的人（短期/长期/保守/激进）",
+  "returnRate": "收益率范围（如有）",
+  "period": "投资期限（如有）",
+  "riskLevel": "风险等级（如有）"
+}`;
+
+            if (state.quizResults) {
+                prompt += `\n\n用户风险偏好：${state.quizResults.level} - ${state.quizResults.description}`;
+                prompt += `\n请在JSON中增加 "matchScore" 字段，评估这个产品与用户风险的匹配度（0-100分）和推荐建议。`;
+            }
+
+            return prompt;
+        }
+
+        function parseTranslationResult(content) {
+            let jsonStr = content.trim();
+            if (jsonStr.startsWith('```json')) {
+                jsonStr = jsonStr.replace(/```json/, '').replace(/```/, '');
+            } else if (jsonStr.startsWith('```')) {
+                jsonStr = jsonStr.replace(/```/, '').replace(/```$/, '');
+            }
+            jsonStr = jsonStr.trim();
+
+            try {
+                return JSON.parse(jsonStr);
+            } catch (e) {
+                return {
+                    summary: content.substring(0, 200) || "解析失败，请重试",
+                    risks: "请查看产品说明书了解风险",
+                    fit: "请根据自身情况判断"
+                };
+            }
+        }
+
+        function getProductText() {
+            if (state.selectedProduct) {
+                return productDetails[state.selectedProduct]?.description || state.selectedProduct;
+            }
+            return document.getElementById('customProductInput').value.trim() || null;
+        }
+
+        // ==================== 渲染函数 ====================
+        function renderLoading() {
+            const message = loadingMessages[Math.floor(Math.random() * loadingMessages.length)];
+            document.getElementById('resultArea').innerHTML = `
+                <div class="fade-in">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary mb-3" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                        <p class="text-muted">${message}</p>
+                    </div>
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text"></div>
+                    <div class="skeleton skeleton-text"></div>
+                </div>
+            `;
+        }
+
+        function renderResult(result) {
+            const matchScore = calculateMatchScore(result);
+            const productName = state.currentProduct.name;
+
+            let html = `
+                <div class="fade-in">
+                    <div class="mb-3">
+                        <span class="badge bg-primary">${productName}</span>
+                        ${result.returnRate ? `<span class="badge bg-success ms-1">${escapeHtml(result.returnRate)}</span>` : ''}
+                        ${result.riskLevel ? `<span class="badge bg-warning ms-1">${escapeHtml(result.riskLevel)}</span>` : ''}
+                    </div>
+                    ${matchScore ? `<div class="match-score">${matchScore}</div>` : ''}
+
+                    <div class="result-section">
+                        <button class="copy-btn" onclick="copyText(this)" title="复制">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <h5><i class="fas fa-lightbulb text-warning me-2"></i>简单说</h5>
+                        <p>${escapeHtml(result.summary)}</p>
+                    </div>
+
+                    <div class="result-section">
+                        <button class="copy-btn" onclick="copyText(this)" title="复制">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <h5><i class="fas fa-exclamation-triangle text-danger me-2"></i>注意风险</h5>
+                        <p>${escapeHtml(result.risks)}</p>
+                    </div>
+
+                    <div class="result-section">
+                        <button class="copy-btn" onclick="copyText(this)" title="复制">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <h5><i class="fas fa-bullseye text-primary me-2"></i>适合谁</h5>
+                        <p>${escapeHtml(result.fit)}</p>
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <small class="text-muted">
+                            <i class="fas fa-robot me-1"></i>AI生成 · 仅供参考 · 不构成投资建议
+                        </small>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('resultArea').innerHTML = html;
+        }
+
+        function calculateMatchScore(result) {
+            if (!state.quizResults) return null;
+
+            if (result.matchScore) {
+                return `🎯 匹配度：${result.matchScore}`;
+            }
+
+            let score = 50;
+            const userScore = state.quizResults.score;
+            const desc = (result.summary + result.risks + result.fit).toLowerCase();
+
+            if (userScore <= 1.5) {
+                if (desc.includes('r1') || desc.includes('几乎无风险')) score += 30;
+                else if (desc.includes('r3') || desc.includes('可能大亏')) score -= 20;
+            } else if (userScore >= 2.5) {
+                if (desc.includes('r3') || desc.includes('高收益')) score += 25;
+                else if (desc.includes('r1')) score -= 15;
+            }
+
+            score = Math.max(0, Math.min(100, score));
+
+            const emoji = score >= 80 ? '🔥' : score >= 60 ? '👍' : score >= 40 ? '🤔' : '⚠️';
+            const text = score >= 80 ? '强烈推荐' : score >= 60 ? '比较适合' : score >= 40 ? '一般般' : '不太适合';
+
+            return `${emoji} 匹配度：${score}% · ${text}`;
+        }
+
+        function renderError(message) {
+            document.getElementById('resultArea').innerHTML = `
+                <div class="error-card fade-in">
+                    <i class="fas fa-exclamation-circle fa-3x mb-3"></i>
+                    <h5>出错了</h5>
+                    <p class="text-muted">${message}</p>
+                    <p class="small text-muted mt-3">
+                        <i class="fas fa-info-circle me-1"></i>请检查网络连接或稍后重试
+                    </p>
+                </div>
+            `;
+        }
+
+        // ==================== 对话面板功能 ====================
+        function showChatModeSelection() {
+            const modal = new bootstrap.Modal(document.getElementById('chatModeModal'));
+
+            // 检测左侧是否有产品
+            const hasProduct = state.currentProduct.name && state.currentProduct.name !== "自定义产品";
+
+            if (hasProduct) {
+                // 有产品：显示两个选项
+                document.getElementById('chatModeWithProduct').style.display = 'block';
+                document.getElementById('chatModeWithoutProduct').style.display = 'none';
+                document.getElementById('currentProductName').textContent = state.currentProduct.name;
+            } else {
+                // 无产品：只显示新产品输入选项
+                document.getElementById('chatModeWithProduct').style.display = 'none';
+                document.getElementById('chatModeWithoutProduct').style.display = 'block';
+            }
+
+            modal.show();
+        }
+
+        function selectChatMode(mode) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('chatModeModal'));
+            modal.hide();
+
+            if (mode === 'current') {
+                // 针对该产品：正常激活对话面板
+                activateChatPanel();
+            } else if (mode === 'new') {
+                // 新产品输入：聚焦到输入框
+                document.getElementById('customProductInput').focus();
+                showToast('请在左侧输入新产品描述，然后点击"AI翻译成人话"');
+
+                // 也可以直接在对话面板输入产品名称
+                activateChatPanelForNewProduct();
+            }
+        }
+
+        function activateChatPanel() {
+            state.chatActive = true;
+
+            // 更新头部
+            const productLabel = document.getElementById('chatProductLabel');
+            productLabel.innerHTML = `
+                <i class="fas fa-comments me-2"></i>当前产品：${state.currentProduct.name}
+            `;
+            document.getElementById('switchProductBtn').style.display = 'inline-block';
+
+            // 启用输入框
+            document.getElementById('chatInput').disabled = false;
+            document.getElementById('chatSendBtn').disabled = false;
+
+            // 显示快捷问题
+            updateQuickQuestions();
+
+            // 添加系统消息
+            addSystemMessage(`已开始针对【${state.currentProduct.name}】的对话，你可以继续提问`);
+
+            // 滚动到底部
+            scrollToBottom();
+        }
+
+        function activateChatPanelForNewProduct() {
+            state.chatActive = true;
+
+            // 更新头部
+            const productLabel = document.getElementById('chatProductLabel');
+            productLabel.innerHTML = `
+                <i class="fas fa-comments me-2"></i>新产品输入
+            `;
+            document.getElementById('switchProductBtn').style.display = 'none';
+
+            // 启用输入框
+            document.getElementById('chatInput').disabled = false;
+            document.getElementById('chatSendBtn').disabled = false;
+
+            // 显示快捷问题（新产品也可以有快捷问题）
+            updateQuickQuestions();
+
+            // 添加系统消息
+            addSystemMessage('👋 欢迎！请输入你想了解的理财产品，AI会为你翻译并解答');
+
+            // 滚动到底部
+            scrollToBottom();
+        }
+
+        function addSystemMessage(text) {
+            const container = document.getElementById('chatMessagesContainer');
+
+            // 移除空状态
+            const emptyState = document.getElementById('chatEmptyState');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const messageHtml = `
+                <div class="system-message">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+
+            container.insertAdjacentHTML('beforeend', messageHtml);
+            scrollToBottom();
+        }
+
+        function updateQuickQuestions() {
+            const container = document.getElementById('quickQuestions');
+            const questions = getQuickQuestions();
+
+            container.innerHTML = questions.map(q => `
+                <button class="quick-question-btn" onclick="askQuickQuestion('${q.type}')">
+                    ${q.text}
+                </button>
+            `).join('');
+
+            container.style.display = 'flex';
+        }
+
+        function getQuickQuestions() {
+            const desc = (state.currentProduct.description || '').toLowerCase();
+
+            if (desc.includes('余额宝') || desc.includes('货币基金')) {
+                return [
+                    { type: 'interest', text: '💰 帮我算利息' },
+                    { type: 'liquidity', text: '⏰ 赎回规则' },
+                    { type: 'compare', text: '⚖️ 和定期比' },
+                    { type: 'safety', text: '🛡️ 保本吗' }
+                ];
+            } else if (desc.includes('封闭') || desc.includes('定开')) {
+                return [
+                    { type: 'early', text: '🚪 提前赎回' },
+                    { type: 'interest', text: '💎 到期收益' },
+                    { type: 'risk', text: '⚠️ 风险大吗' },
+                    { type: 'compare', text: '⚖️ 和朝朝宝比' }
+                ];
+            } else {
+                return [
+                    { type: 'interest', text: '💰 帮我算利息' },
+                    { type: 'liquidity', text: '⏰ 流动性怎么样' },
+                    { type: 'compare', text: '⚖️ 和余额宝比' },
+                    { type: 'suit', text: '🎓 适合学生吗' }
+                ];
+            }
+        }
+
+        // ==================== 对话滚动管理 ====================
+        function initChatScrollListener() {
+            const container = document.getElementById('chatMessagesContainer');
+
+            container.addEventListener('scroll', () => {
+                const scrollTop = container.scrollTop;
+                const scrollHeight = container.scrollHeight;
+                const clientHeight = container.clientHeight;
+                const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+
+                // 如果距离底部超过50px，认为用户在手动滚动
+                if (distanceFromBottom > 50) {
+                    state.isUserScrolling = true;
+                    document.getElementById('backToBottomBtn').classList.add('show');
+                } else {
+                    state.isUserScrolling = false;
+                    document.getElementById('backToBottomBtn').classList.remove('show');
+                }
+            });
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chatMessagesContainer');
+            state.isUserScrolling = false;
+            document.getElementById('backToBottomBtn').classList.remove('show');
+
+            container.scrollTo({
+                top: container.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        // ==================== 对话功能 ====================
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const question = input.value.trim();
+
+            if (!question) return;
+
+            // 检查是否是"新产品输入"模式
+            const isNewProductMode = document.getElementById('chatProductLabel').textContent.includes('新产品输入');
+
+            if (isNewProductMode) {
+                // 新产品模式：先翻译产品，然后继续对话
+                handleNewProductInput(question);
+                return;
+            }
+
+            // 正常对话模式
+            addChatMessage('user', question);
+            input.value = '';
+
+            const loadingId = addChatMessage('assistant', '<i class="fas fa-spinner fa-spin"></i> 正在思考...');
+
+            const contextMessages = [
+                { role: 'user', content: state.currentProduct.description },
+                { role: 'assistant', content: JSON.stringify(state.currentProduct.translation) },
+                ...state.currentProduct.messages.slice(2)
+            ];
+
+            callZhipuAI(question, null, contextMessages)
+                .then(answer => {
+                    document.querySelector(`[data-id="${loadingId}"]`)?.remove();
+                    addChatMessage('assistant', answer);
+
+                    state.currentProduct.messages.push(
+                        { role: 'user', content: question },
+                        { role: 'assistant', content: answer }
+                    );
+                })
+                .catch(error => {
+                    document.querySelector(`[data-id="${loadingId}"]`)?.remove();
+                    addChatMessage('assistant', '抱歉，我遇到了一些问题：' + error.message);
+                });
+        }
+
+        async function handleNewProductInput(productDesc) {
+            // 显示用户输入
+            addChatMessage('user', productDesc);
+            document.getElementById('chatInput').value = '';
+
+            // 显示加载状态
+            const loadingId = addChatMessage('assistant', '<i class="fas fa-spinner fa-spin"></i> 正在翻译产品...');
+
+            try {
+                // 翻译产品
+                const prompt = buildTranslationPrompt(productDesc);
+                const result = await parseTranslationResult(await callZhipuAI(prompt));
+
+                // 移除加载消息
+                document.querySelector(`[data-id="${loadingId}"]`)?.remove();
+
+                // 更新产品信息
+                state.currentProduct = {
+                    name: "自定义产品",
+                    description: productDesc,
+                    translation: result,
+                    messages: [
+                        { role: 'user', content: productDesc },
+                        { role: 'assistant', content: JSON.stringify(result) }
+                    ],
+                    previousProduct: null
+                };
+
+                // 显示翻译结果（在对话中）
+                const resultSummary = `
+<strong>📌 简单说</strong>
+${result.summary}
+
+<strong>⚠️ 注意风险</strong>
+${result.risks}
+
+<strong>🎯 适合谁</strong>
+${result.fit}
+                `;
+
+                addChatMessage('assistant', `已为你翻译该产品：\n\n${resultSummary}\n\n你现在可以继续提问关于这个产品的问题。`);
+
+                // 切换到正常对话模式
+                activateChatPanel();
+
+                // 更新左侧结果区
+                renderResult(result);
+                saveToHistory(productDesc, result);
+
+            } catch (error) {
+                document.querySelector(`[data-id="${loadingId}"]`)?.remove();
+                addChatMessage('assistant', '抱歉，翻译产品时遇到了问题：' + error.message);
+            }
+        }
+
+        function addChatMessage(role, content) {
+            const container = document.getElementById('chatMessagesContainer');
+
+            // 移除空状态
+            const emptyState = document.getElementById('chatEmptyState');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const messageId = 'msg-' + Date.now();
+            const avatar = role === 'user' ? '<i class="fas fa-user"></i>' : '<i class="fas fa-robot"></i>';
+            const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+            // 清理AI回答中的代码块标记
+            let cleanContent = content;
+            if (role === 'assistant') {
+                // 移除markdown代码块标记
+                cleanContent = cleanContent.replace(/```json\n?/g, '')
+                                      .replace(/```\n?/g, '')
+                                      .replace(/```\n?/g, '')
+                                      .replace(/`\n?/g, '');
+
+                // 移除可能的JSON大括号包裹
+                cleanContent = cleanContent.replace(/^\s*\{\s*"/g, '"')
+                                      .replace(/"\}\s*$/g, '"');
+
+                // 清理多余的空行
+                cleanContent = cleanContent.replace(/\n{3,}/g, '\n\n');
+            }
+
+            const messageHtml = `
+                <div class="chat-message ${role}" data-id="${messageId}">
+                    <div class="chat-avatar">${avatar}</div>
+                    <div class="chat-bubble">
+                        ${cleanContent}
+                        <button class="chat-copy-btn" onclick="copyChatMessage(this)" title="复制">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <div class="chat-time">${time}</div>
+                    </div>
+                </div>
+            `;
+
+            container.insertAdjacentHTML('beforeend', messageHtml);
+
+            // 自动滚动到底部（如果用户没有在手动滚动）
+            if (!state.isUserScrolling) {
+                scrollToBottom();
+            }
+
+            return messageId;
+        }
+
+        function copyChatMessage(btn) {
+            const bubble = btn.closest('.chat-bubble');
+            const text = bubble.textContent.replace(btn.textContent, '').trim();
+            const time = bubble.querySelector('.chat-time');
+            const cleanText = text.replace(time.textContent, '').trim();
+
+            navigator.clipboard.writeText(cleanText).then(() => {
+                const icon = btn.querySelector('i');
+                icon.className = 'fas fa-check';
+                setTimeout(() => {
+                    icon.className = 'fas fa-copy';
+                }, 1500);
+            });
+        }
+
+        function handleChatKeypress(event) {
+            if (event.key === 'Enter') {
+                sendChatMessage();
+            }
+        }
+
+        function askQuickQuestion(type) {
+            const questions = {
+                interest: `买${state.currentProduct.name}，帮我算一下收益`,
+                liquidity: `${state.currentProduct.name}的赎回规则是什么？急用钱能取出来吗？`,
+                early: `${state.currentProduct.name}支持提前赎回吗？会有损失吗？`,
+                risk: `${state.currentProduct.name}的风险大吗？本金安全吗？`,
+                compare: `${state.currentProduct.name}和余额宝相比，哪个更好？`,
+                safety: `${state.currentProduct.name}保本吗？本金会亏损吗？`,
+                suit: `${state.currentProduct.name}适合学生党吗？`
+            };
+
+            document.getElementById('chatInput').value = questions[type];
+            sendChatMessage();
+        }
+
+        function confirmSwitchProduct() {
+            showToast('请点击左侧产品按钮切换产品');
+        }
+
+        // ==================== 智能推荐 ====================
+        async function showRecommendations(productText, currentResult) {
+            try {
+                const prompt = `基于用户当前查询的产品，推荐2个替代产品。
+
+当前产品信息：
+名称：${state.currentProduct.name}
+描述：${productText}
+翻译：${JSON.stringify(currentResult)}
+
+可推荐产品库：
+${availableProducts.map((p, i) => `${i + 1}. ${p.name} - ${p.description} - 风险等级:${p.risk} - 流动性:${p.liquidity}`).join('\n')}
+
+请推荐2个最适合作为替代方案的产品，给出推荐理由。只返回产品序号和理由，格式：
+产品序号1 | 推荐理由
+产品序号2 | 推荐理由`;
+
+                const response = await callZhipuAI(prompt);
+                parseAndShowRecommendations(response);
+            } catch (error) {
+                console.error('推荐失败:', error);
+            }
+        }
+
+        function parseAndShowRecommendations(response) {
+            const lines = response.split('\n').filter(line => line.trim());
+            const recommendations = [];
+
+            lines.forEach(line => {
+                const match = line.match(/(\d+)\s*[.||]\s*(.+)/);
+                if (match) {
+                    const index = parseInt(match[1]) - 1;
+                    if (index >= 0 && index < availableProducts.length) {
+                        recommendations.push({
+                            product: availableProducts[index],
+                            reason: match[2].trim()
+                        });
+                    }
+                }
+            });
+
+            if (recommendations.length > 0) {
+                const container = document.getElementById('recommendList');
+                container.innerHTML = recommendations.map(rec => `
+                    <div class="recommend-card" onclick="selectRecommendedProduct('${rec.product.name}')">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">${escapeHtml(rec.product.name)}</h6>
+                                <p class="small text-muted mb-1">${escapeHtml(rec.product.description.substring(0, 60))}...</p>
+                                <p class="small text-success mb-0"><i class="fas fa-check-circle me-1"></i>${escapeHtml(rec.reason)}</p>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary mb-1">${rec.product.risk}</span>
+                                <div class="small text-muted">${rec.product.liquidity}</div>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            ${rec.product.tags.map(tag => `<span class="badge bg-light text-muted me-1">${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('recommendCard').classList.remove('d-none');
+            }
+        }
+
+        function selectRecommendedProduct(name) {
+            // 这里的切换逻辑已经由selectProduct处理了
+            state.selectedProduct = name;
+            handleTranslate();
+        }
+
+        // ==================== 投资建议书 ====================
+        async function generateReport() {
+            if (!state.currentProduct.translation) {
+                showToast('请先翻译一个产品');
+                return;
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('reportModal'));
+
+            const recentQA = state.currentProduct.messages.slice(2).slice(-4);
+            let qaHtml = '';
+            if (recentQA.length > 0) {
+                qaHtml = `
+                <div class="report-section">
+                    <h6><i class="fas fa-comments text-info me-1"></i>问答记录</h6>
+                    ${recentQA.map((msg, i) => {
+                        if (msg.role === 'user') {
+                            return `<p class="small mb-1"><strong>Q：</strong>${escapeHtml(msg.content)}</p>`;
+                        } else {
+                            return `<p class="small mb-2 text-muted">A：${escapeHtml(msg.content.substring(0, 100))}...</p>`;
+                        }
+                    }).join('')}
+                </div>`;
+            }
+
+            const reportHtml = `
+                <div class="report-header">
+                    <div class="report-logo">📊</div>
+                    <h5>理财产品分析报告</h5>
+                    <p class="text-muted small mb-0">${new Date().toLocaleDateString('zh-CN')}</p>
+                </div>
+
+                <div class="report-section">
+                    <h6><i class="fas fa-tag text-primary me-1"></i>产品名称</h6>
+                    <p>${state.currentProduct.name}</p>
+                </div>
+
+                <div class="report-section">
+                    <h6><i class="fas fa-lightbulb text-warning me-1"></i>产品解读</h6>
+                    <p>${escapeHtml(state.currentProduct.translation.summary)}</p>
+                </div>
+
+                <div class="report-section">
+                    <h6><i class="fas fa-exclamation-triangle text-danger me-1"></i>风险提示</h6>
+                    <p>${escapeHtml(state.currentProduct.translation.risks)}</p>
+                </div>
+
+                <div class="report-section">
+                    <h6><i class="fas fa-user-check text-success me-1"></i>适合人群</h6>
+                    <p>${escapeHtml(state.currentProduct.translation.fit)}</p>
+                </div>
+
+                ${state.quizResults ? `
+                <div class="report-section">
+                    <h6><i class="fas fa-heart text-danger me-1"></i>匹配度分析</h6>
+                    <p><strong>你的风险偏好：</strong>${state.quizResults.level}</p>
+                    <p><strong>匹配建议：</strong>${calculateMatchScore(state.currentProduct.translation)}</p>
+                </div>
+                ` : ''}
+
+                ${qaHtml}
+
+                <div class="report-footer">
+                    <p class="mb-1">本报告由AI生成，请以官方说明书为准</p>
+                    <p class="mb-0">投资有风险，决策需谨慎 | 理财说人话</p>
+                </div>
+            `;
+
+            document.getElementById('reportContent').innerHTML = reportHtml;
+            modal.show();
+        }
+
+        async function downloadReport() {
+            const reportElement = document.getElementById('reportContent');
+
+            try {
+                const canvas = await html2canvas(reportElement, {
+                    scale: 2,
+                    backgroundColor: '#ffffff'
+                });
+
+                const link = document.createElement('a');
+                link.download = `理财分析报告_${state.currentProduct.name}_${new Date().getTime()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                showToast('建议书已下载');
+            } catch (error) {
+                console.error(error);
+                showToast('下载失败，请重试');
+            }
+        }
+
+        // ==================== 历史记录 ====================
+        function saveToHistory(productText, result) {
+            const history = JSON.parse(localStorage.getItem(CONFIG.historyKey)) || [];
+            const record = {
+                id: Date.now(),
+                product: state.currentProduct.name,
+                productText,
+                result,
+                time: new Date().toLocaleString('zh-CN')
+            };
+
+            history.unshift(record);
+            if (history.length > 20) history.pop();
+
+            localStorage.setItem(CONFIG.historyKey, JSON.stringify(history));
+            loadHistory();
+        }
+
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem(CONFIG.historyKey)) || [];
+            const container = document.getElementById('historyList');
+
+            if (history.length === 0) {
+                container.innerHTML = `
+                    <div class="text-muted text-center py-3">
+                        <i class="fas fa-inbox me-2"></i>暂无历史记录
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = history.map(item => `
+                <div class="history-item" onclick="loadFromHistory(${item.id})">
+                    <div class="d-flex justify-content-between">
+                        <strong>${escapeHtml(item.product)}</strong>
+                        <i class="fas fa-chevron-right text-muted"></i>
+                    </div>
+                    <div class="history-time">${item.time}</div>
+                </div>
+            `).join('');
+        }
+
+        function loadFromHistory(id) {
+            const history = JSON.parse(localStorage.getItem(CONFIG.historyKey)) || [];
+            const record = history.find(item => item.id === id);
+
+            if (record) {
+                state.selectedProduct = null;
+                state.currentProduct = {
+                    name: record.product,
+                    description: record.productText,
+                    translation: record.result,
+                    messages: []
+                };
+
+                document.querySelectorAll('.product-btn').forEach(btn => btn.classList.remove('active'));
+                document.getElementById('customProductInput').value = record.productText;
+                renderResult(record.result);
+            }
+        }
+
+        function clearHistory() {
+            if (confirm('确定要清空所有历史记录吗？')) {
+                localStorage.removeItem(CONFIG.historyKey);
+                loadHistory();
+                showToast('历史记录已清空');
+            }
+        }
+
+        // ==================== 风险测评 ====================
+        function updateQuizStatus() {
+            const status = document.getElementById('quizStatus');
+            if (state.quizResults) {
+                status.textContent = `风险等级: ${state.quizResults.level}`;
+                status.className = 'badge bg-success';
+            } else {
+                status.textContent = '未完成';
+                status.className = 'badge bg-secondary';
+            }
+        }
+
+        function startQuiz() {
+            state.currentQuizIndex = 0;
+            state.quizAnswers = [];
+            showQuizQuestion();
+            const modal = new bootstrap.Modal(document.getElementById('quizModal'));
+            modal.show();
+        }
+
+        function showQuizQuestion() {
+            const question = quizQuestions[state.currentQuizIndex];
+            const modalBody = document.getElementById('quizModalBody');
+
+            modalBody.innerHTML = `
+                <div class="mb-3">
+                    <h6>问题 ${state.currentQuizIndex + 1}/${quizQuestions.length}</h6>
+                    <p class="lead">${question.question}</p>
+                </div>
+                <div class="list-group">
+                    ${question.options.map((opt, idx) => `
+                        <button class="list-group-item list-group-item-action"
+                                onclick="selectQuizOption(${idx}, ${opt.score}, this)"
+                                style="border-radius: 10px; margin-bottom: 10px; border: 2px solid var(--glass-border);">
+                            ${opt.text}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function selectQuizOption(index, score, btn) {
+            btn.style.background = 'var(--accent-color)';
+            btn.style.color = 'white';
+            btn.style.borderColor = 'var(--accent-color)';
+
+            btn.parentElement.querySelectorAll('button').forEach((b, i) => {
+                if (i !== index) {
+                    b.style.opacity = '0.5';
+                    b.style.pointerEvents = 'none';
+                }
+            });
+
+            state.quizAnswers.push(score);
+
+            setTimeout(() => {
+                nextQuizQuestion();
+            }, 500);
+        }
+
+        function nextQuizQuestion() {
+            if (state.currentQuizIndex < quizQuestions.length - 1) {
+                state.currentQuizIndex++;
+                showQuizQuestion();
+            } else {
+                calculateQuizResult();
+                const modal = bootstrap.Modal.getInstance(document.getElementById('quizModal'));
+                modal.hide();
+            }
+        }
+
+        function calculateQuizResult() {
+            const totalScore = state.quizAnswers.reduce((a, b) => a + b, 0);
+            const avgScore = totalScore / quizQuestions.length;
+
+            let level, description;
+            if (avgScore <= 1.5) {
+                level = '保守型 (R1)';
+                description = '你倾向于保守投资，优先考虑本金安全';
+            } else if (avgScore <= 2.5) {
+                level = '稳健型 (R2)';
+                description = '你能接受一定波动，追求稳健收益';
+            } else {
+                level = '进取型 (R3+)';
+                description = '你愿意承担较高风险以追求更高收益';
+            }
+
+            state.quizResults = {
+                level,
+                description,
+                score: avgScore
+            };
+
+            localStorage.setItem(CONFIG.quizResultsKey, JSON.stringify(state.quizResults));
+            updateQuizStatus();
+            showToast('测评完成！已保存你的风险偏好');
+        }
+
+        // ==================== 工具函数 ====================
+        function escapeHtml(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function copyText(btn) {
+            const text = btn.parentElement.querySelector('p').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const icon = btn.querySelector('i');
+                icon.className = 'fas fa-check';
+                setTimeout(() => {
+                    icon.className = 'fas fa-copy';
+                }, 1500);
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'success-toast';
+            toast.innerHTML = `<i class="fas fa-check-circle me-2"></i>${message}`;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        function clearResult() {
+            document.getElementById('resultArea').innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-lightbulb fa-3x mb-3"></i>
+                    <p>选择产品或输入描述，AI帮你秒懂理财</p>
+                </div>
+            `;
+            document.getElementById('recommendCard').classList.add('d-none');
+            state.selectedProduct = null;
+            state.currentProduct = { name: null, description: null, translation: null, messages: [], previousProduct: null };
+            document.querySelectorAll('.product-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('customProductInput').value = '';
+
+            // 重置对话面板
+            resetChatPanel();
+        }
+
+        function resetChatPanel() {
+            state.chatActive = false;
+            state.currentProduct.messages = [];
+
+            document.getElementById('chatProductLabel').innerHTML = `
+                <i class="fas fa-comments me-2"></i>选择产品开始对话
+            `;
+            document.getElementById('switchProductBtn').style.display = 'none';
+
+            document.getElementById('chatInput').disabled = true;
+            document.getElementById('chatSendBtn').disabled = true;
+            document.getElementById('quickQuestions').style.display = 'none';
+
+            const container = document.getElementById('chatMessagesContainer');
+            container.innerHTML = `
+                <div class="chat-empty-state" id="chatEmptyState">
+                    <i class="fas fa-comments"></i>
+                    <p class="mt-3">选择一个产品并翻译后<br>就可以开始对话了</p>
+                    <small class="text-muted">AI会记住当前产品，随时回答你的问题</small>
+                </div>
+            `;
+        }
+
+        function shareResult() {
+            if (!state.currentProduct.translation) {
+                showToast('请先生成翻译结果');
+                return;
+            }
+
+            const productName = state.currentProduct.name;
+            const result = state.currentProduct.translation;
+
+            let text = `📄 ${productName}\n\n`;
+            text += `💡 简单说\n${result.summary}\n\n`;
+            text += `⚠️ 注意风险\n${result.risks}\n\n`;
+            text += `🎯 适合谁\n${result.fit}\n\n`;
+            text += `—— 来自「理财说人话」AI翻译器`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('结果已复制到剪贴板');
+            });
+        }
+    </script>
+</body>
+</html>
